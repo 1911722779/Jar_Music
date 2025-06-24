@@ -1,5 +1,10 @@
 <script setup lang="ts">
+import { RecommendedPlay } from '@/api/interface'
+import { getBanner, getRecommendedPlaylists } from '@/api/system'
 import { UserStore } from '@/stores/modules/user'
+import { ElMessage } from 'element-plus'
+import defaultCoverImg from '@/assets/cover.png'
+import { replayceUrlParams } from '@/utils'
 
 const router = useRouter()
 const audio = AudioStore()
@@ -15,14 +20,148 @@ const recommendedPlaylist = ref([])
 const recommendedSongList = ref([])
 
 const carouselType = ref<'card' | ''>()
+
+// 获取轮播图
+const getBannerData = async () => {
+  // 发送网络请求 获取轮播图
+  const result = await getBanner()
+  // 判断成功与否 还需要判断一下是否是数组类型
+  if (result.code === 0 && Array.isArray(result.data)) {
+    // 将返回数据 存在本地变量 让for循环变量
+    bannerList.value = result.data
+  } else {
+    ElMessage.error('获取轮播图失败')
+  }
+}
+
+
+
+// 获取推荐歌单
+const getRecommendData = async () => {
+  // 发送网络请求 获取推荐歌单
+  const result = await getRecommendedPlaylists()
+  // 判断成功与否 还需要判断一下是否是数组类型
+  if (result.code === 0 && Array.isArray(result.data)) {
+    // 返回对象数据 存在本地变量 让for循环变量
+    // 写法1 偷懒写法 不用定义类型
+    // recommendedPlaylist.value = result.data.map((item) => ({
+    //   playlistId:item.playlistId,
+    //   title:item.title,
+    //   coverUrl:item.coverUrl 
+    // }))
+
+    // 写法2 规范写法 定义类型 让result.data 转为这个对象类型
+    recommendedPlaylist.value = result.data as RecommendedPlay[]
+    // 打印结果
+    console.log(recommendedPlaylist.value)
+
+  } else {
+    ElMessage.error('获取推荐歌单失败')
+  }
+}
+
+// 声明周期函数 组件创建后
+onMounted( async () => {
+  await getBannerData()
+  await getRecommendData()
+})
+
 </script>
+
 <template>
+  <!-- 
+      flex 弹性布局 
+      gap-6 间距24px 
+      p-4 所有元素16px内填充 
+      w-full 100%宽度 
+      
+    -->
   <div class="flex gap-6 p-4 w-full">
-    <!--    TODO 待做-->
+    <div class="flex-1">
+      <div class="w-full flex flex-col overflow-hidden mb-8">
+        <!-- 轮播图 -->
+        <el-carousel type="card" height="300px">
+          <el-carousel-item v-for="item in bannerList" :key="item.bannerId">
+            <!-- 轮播的图片 -->
+            <el-image class="rounded-lg" :src="item.bannerUrl"/>
+
+          </el-carousel-item>
+        </el-carousel>
+
+        <!-- 今日推荐 -->
+        <div class="mt-6">
+          <!-- 标题 布局两端对齐 -->
+          <div class="flex justify-between items-center">
+            <!-- 左边 -->
+            <h2 class="text-xl font-semibold">今日为你推荐</h2>
+            <!-- 右边 
+             justify-center 主轴居中
+             items-center 元素居中
+            -->
+            <button class="inline-flex items-centere justify-center gap-2 text-sm text-gray-500">
+              <icon-hugeicons:more class="text-lg"/>
+              更多
+            </button>
+
+          </div>
+          <!-- 推荐歌单 内容 
+            上下结构的卡片 内容展示 行布局  以网格布局为主
+            grid 网格布局
+            grid-cols-3 默认3个
+            gap-4 间距4
+          -->
+            <div class="grid grid-cols-3 md:grid-cols-5 gap-4 mt-3">
+              <!-- 
+                rounded-2xl 圆角
+                transition
+                duration-300 动画持续300ms
+                bg-card text-card 背景卡片 文本卡片
+                cursor-pointer 鼠标样式
+              -->
+              <div class="rounded-2xl transition duration-300 bg-card text-card cursor-pointer"
+                v-for="item in recommendedPlaylist" :key="item.playlistId">
+                <div class="p-0">
+                  <!-- 歌单封面 -->
+                  <el-image
+                    :src="item.coverUrl"
+                    width="200"
+                    height="200"
+                    loading="lazy" 
+                    class="w-full h-full object-cover rounded-t-2xl overflow-hidden"
+                  >
+                    <!-- 占位内容，加载比较慢的情况下 默认先贴一张静态图显示 -->
+                      <template #placeholder>
+                        <el-image :src="defaultCoverImg" />
+                      </template>
+                  </el-image>
+                  <!-- 歌单名字 -->
+                  <div class="flex flex-col p-2">
+                    <h3 class="line=clamp-2 text-black font-medium playlist-title">{{ item.title }}</h3>
+                  </div>  
+
+                </div>
+                
+
+              </div>
+            </div>
+
+
+
+         </div>
+
+      </div>
+    </div>
   </div>
+
 </template>
 
+
 <style scoped>
+/* 定制化轮播图 去掉指示器 */
+:deep(.el-carousel__indicator) {
+  display: none;
+}
+
 :deep(.el-carousel__item) {
   --el-carousel-item-scale: 1.2;
   /* 默认是 0.83，可以调整 */

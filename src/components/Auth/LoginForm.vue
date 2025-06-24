@@ -74,6 +74,8 @@ const handleLogin = async () => {
       if (result.success) {
         // 使用ElementUI中消息组件
         ElMessage.success(result.message)
+        // 事件透传，告知父组件登录操作已经完毕
+        emit('success')
       }else {
         ElMessage.error(result.message)
       }

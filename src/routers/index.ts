@@ -15,6 +15,7 @@ const router = createRouter({
   history: routerMode[mode](),
   strict: false,
   scrollBehavior: () => ({ left: 0, top: 0 }),
+  // 路由，首页
   routes: [
     {
       path: '/',

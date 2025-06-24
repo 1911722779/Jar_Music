@@ -20,17 +20,6 @@ export interface PlaylistComment {
   liked: boolean | null
 }
 
-export interface PlaylistDetail {
-  playlistId: number
-  title: string
-  coverUrl: string | null
-  introduction: string
-  songs: PlaylistSong[]
-  likeStatus: number
-  comments: PlaylistComment[]
-  isCollected: boolean
-}
-
 // 导出 Song 类型
 export interface Song {
   songId: number
@@ -85,4 +74,11 @@ export interface SongDetail {
   releaseTime: string
   likeStatus: boolean | null
   comments: Comment[]
+}
+
+// 定义推荐歌单结构类型
+export interface RecommendedPlay{
+  playlistId:number,
+  title:string,
+  coverUrl:string
 }
