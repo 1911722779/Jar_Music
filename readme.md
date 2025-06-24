@@ -25,3 +25,27 @@ nvm的使用: nvm list 查看已有的node版本号
   # 方案2 当前用户已经修改过策略，直接覆盖
   Set-ExecutionPolicy Unrestricted
 ```
+
+## 6.24
+
+### 登录 注册 找回密码功能实现
+
+文件所在路径 `src/components/Auth/AuthTabs.vue`
+
+components 路径一般来说，在前端工程中，不是单独的页面，但是具有通用属性，经常需要复用，这就是组件。组件会单独存放在一个目录中，与页面存放的路径区分开
+
+vue文件 统一分为三个区域：
+1. 脚本区域 写逻辑代码的地方
+2. 页面展示区域 浏览器渲染的地方
+3. 样式区域 写CSS的地方
+
+`<script setup lang="ts">`
+setup 是vue3语法 显示声明 组合式API
+lang 声明语法 声明这个脚本是哪一种语言 此处为TypeScript
+
+前端工程中 API接口定义 一般放在api文件下 存放的是所有后端的接口地址方法
+
+
+Vue 中子父组件船只
+AuthTab 父组件 el-tabs 是页签组件，具有切换功能
+LoginForm 子组件 时间透传，需要子组件传递

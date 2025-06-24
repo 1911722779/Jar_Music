@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { Lock, Message } from '@element-plus/icons-vue'
-import type { FormInstance, FormRules } from 'element-plus'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { UserStore } from '@/stores/modules/user'
 
 const emit = defineEmits(['success', 'switch-tab'])
@@ -40,6 +40,48 @@ function switchToReset() {
   // 通知父组件切换到重置密码标签
   emit('switch-tab', 'reset')
 }
+// 一般来说，方法使用箭头函数形式
+// async 表示该方法是一个异步方法
+const handleLogin = async () => {
+  // 处理登录按钮的点击事件逻辑
+  // 0. 校验用户输入
+  if(!loginFormRef.value){
+    return
+  }
+  // 0.1 验证表单规则是否正确
+  // validate 主动调用表单内的规则去验证
+  // callback 回调函数 用于告知验证是否成功 传递一个boolean
+  await loginFormRef.value.validate(async(valid) => {
+    // 通过校验
+    if(valid){
+      // 1. 获取邮箱和密码 封装进了loginForm对象
+      // 2. 调用登录接口，发生网络请求到后台登录 
+      /**
+        使用网络请求 ajax fetch Axios 现代化的网络请求工具
+        get post put delete
+        Promise 异步编程对象 
+        await 等待userLogin 函数执行完毕之后，再处理下一步
+      */
+
+      const result = await userStore.userLogin(loginForm)
+      /**
+       result = {
+        success: boolean,
+        message: string
+       }
+      */
+      // 判断 登录是否成功 成功之后执行
+      if (result.success) {
+        // 使用ElementUI中消息组件
+        ElMessage.success(result.message)
+      }else {
+        ElMessage.error(result.message)
+      }
+    }
+  })
+
+}
+
 </script>
 
 <template>
@@ -81,7 +123,7 @@ function switchToReset() {
           class="submit-btn"
           type="primary"
           :loading="loading"
-          @click="null"
+          @click="handleLogin"
         >
           登录
         </el-button>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { Key, Lock, Message, User } from '@element-plus/icons-vue'
-import type { FormInstance, FormRules } from 'element-plus'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { register, sendEmailCode } from '@/api/system'
 
 const emit = defineEmits(['success', 'switch-tab'])
 
@@ -52,6 +53,75 @@ function switchToLogin() {
   // 通知父组件切换到登录标签
   emit('switch-tab', 'login')
 }
+
+// 注册处理函数
+const handleRegistry = async () => {
+  /**
+   * 1. 校验表单规则
+   * 2. 发送邮件验证码
+   * 3. 发送注册请求
+   */
+
+  // 检验表单规则
+  if (!registerFormRef.value) {
+    return
+  } 
+
+  // validate (callback( valid,fields ) )
+  registerFormRef.value.validate(async (valid) => {
+    if (valid) {
+      // 发送注册请求
+      const result = await register(registerForm)
+      /**
+       * http 中 200代表成功 302代表转发 401代表未鉴权 500代表服务器内部异常
+       * {
+       *   code: number; // 返回码  0代表成功 1代表失败
+       *   message: string; // 返回信息 
+       *   data?: Array<any> | number | string | object;
+       * }
+       * == 不判断类型 '1' = 1
+       * === 判断类型和值 '1' != 1
+       */
+      if (result.code === 0) {
+        ElMessage.success('注册成功')
+        // 通知父组件 切换到登录页面
+      } else {
+        ElMessage.error(result.message)
+      }
+
+    }
+  })
+}
+// 发送验证码功能
+const handleSendCode = async () => {
+    // 1. 校验邮箱
+    if(!registerForm.email) {
+      ElMessage.warning('请输入邮箱')
+      return
+    }
+    // 2. 发送邮箱请求
+    const result = await sendEmailCode(registerForm.email)
+    // 2.1 发送成功
+    if (result.code ===0) {
+      // 3. 倒计时1分钟后才能继续发送
+      ElMessage.success('验证码发送成功')
+
+      // 使用定时器 setInterval 每秒更新值 从60开始倒计时 到0结束
+      countdown.value = 60
+      const timer = setInterval(() =>{
+        // 从60开始自减
+        countdown.value--
+        // 当数值为0时 清除定时器 可以再次发送验证码
+        if (countdown.value <= 0) { 
+          // 结束当前定时器
+          clearInterval(timer)
+        }
+      }, 1000)
+    } else {
+      ElMessage.error(result.message)
+    }
+    
+  }
 </script>
 
 <template>
@@ -81,7 +151,7 @@ function switchToLogin() {
           :prefix-icon="Message"
         >
           <template #append>
-            <el-button :disabled="!!countdown || loading" @click="null">
+            <el-button :disabled="!!countdown || loading" @click="handleSendCode">
               {{ countdown ? `${countdown}s后重试` : '获取验证码' }}
             </el-button>
           </template>
@@ -111,7 +181,7 @@ function switchToLogin() {
           class="submit-btn"
           type="primary"
           :loading="loading"
-          @click="null"
+          @click="handleRegistry"
         >
           注册
         </el-button>
