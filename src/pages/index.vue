@@ -4,7 +4,7 @@ import { getBanner, getRecommendedPlaylists } from '@/api/system'
 import { UserStore } from '@/stores/modules/user'
 import { ElMessage } from 'element-plus'
 import defaultCoverImg from '@/assets/cover.png'
-import { replayceUrlParams } from '@/utils'
+import { replayceUrlParams,isMobile } from '@/utils'
 
 const router = useRouter()
 const audio = AudioStore()
@@ -80,7 +80,9 @@ onMounted( async () => {
     <div class="flex-1">
       <div class="w-full flex flex-col overflow-hidden mb-8">
         <!-- 轮播图 -->
-        <el-carousel type="card" height="300px">
+        <el-carousel card-scale="0.83" 
+          :type="!isMobile() ? 'card' : '' " 
+          :height="!isMobile()?'300px' : '160px' ">
           <el-carousel-item v-for="item in bannerList" :key="item.bannerId">
             <!-- 轮播的图片 -->
             <el-image class="rounded-lg" :src="item.bannerUrl"/>
@@ -102,8 +104,8 @@ onMounted( async () => {
               <icon-hugeicons:more class="text-lg"/>
               更多
             </button>
-
           </div>
+
           <!-- 推荐歌单 内容 
             上下结构的卡片 内容展示 行布局  以网格布局为主
             grid 网格布局
@@ -118,7 +120,7 @@ onMounted( async () => {
                 bg-card text-card 背景卡片 文本卡片
                 cursor-pointer 鼠标样式
               -->
-              <div class="rounded-2xl transition duration-300 bg-card text-card cursor-pointer"
+              <div class="rounded-2xl transition duration-300 bg-card cursor-pointer"
                 v-for="item in recommendedPlaylist" :key="item.playlistId">
                 <div class="p-0">
                   <!-- 歌单封面 -->
@@ -136,7 +138,7 @@ onMounted( async () => {
                   </el-image>
                   <!-- 歌单名字 -->
                   <div class="flex flex-col p-2">
-                    <h3 class="line=clamp-2 text-black font-medium playlist-title">{{ item.title }}</h3>
+                    <h3 class="line=clamp-2 font-medium playlist-title">{{ item.title }}</h3>
                   </div>  
 
                 </div>
@@ -147,8 +149,61 @@ onMounted( async () => {
 
 
 
-         </div>
+        </div>
+        <!-- 相似歌曲推荐 -->
+        <div class="w-full mt-6">
+          <!-- 标题 布局两端对齐 -->
+          <div class="flex justify-between items-center">
+            <!-- 左边 -->
+            <h2 class="text-xl font-semibold">相似推荐</h2>
+            <!-- 右边 
+             justify-center 主轴居中
+             items-center 元素居中
+            -->
+            <button class="inline-flex items-center justify-center gap-2 text-sm text-gray-500">
+              <!-- 左侧图标 -->
+              <icon-tabler:refresh class="text-lg"/>
+              刷新
+            </button>
+          </div>
 
+          <!-- 
+            1. 使用玩个够布局 PC端 2列 移动端 1列
+            2. 支持上下滑动
+          -->
+          <el-scrollbar class="w-full">
+            <!-- 网格布局 样式 手机端 1列 PC端 2列 间距16px 列间距 48px -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 gap-x-12">
+              <!-- grid-cols-[auto_2fr_1fr] 默认散列 auto 第1列 自动宽度 2fr 占剩余空间的2份 1fr 占剩余空间的1份 -->
+              <button v-for="item in 20" :key="item" 
+               class="grid grid-cols-[auto_2fr_1fr] items-center w=-full rounded=2xl">
+                <!-- 专辑封面 -->
+                <el-image class="rounded-2xl w-16 h-16" 
+                :src="defaultCoverImg"
+                >
+
+                </el-image>
+                <!-- 歌曲信息 -->
+                 <!-- text-left 文本左对齐 左外边距4px  -->
+                <div class="text-left ml-1">
+                  <!-- 歌曲名称 -->
+                  <h3 class="font-medium">最炫民族风</h3>
+                  <!-- 歌曲作者 text-muted-foreground 次要文字颜色 -->
+                  <p class="text-sm text-muted-foreground line-clamp-1">凤凰传奇</p>
+                </div>
+
+                <!-- 歌曲时长 -->
+                 <!-- text-right 文本右对齐 右外边距20px text-muted-foreground 次要文字颜色 -->
+                <div class="text-right mr-5">
+                  <p class="text-sm text-muted-foreground line-clamp-1">3:50</p> 
+                </div>
+
+              </button>
+
+            </div>
+
+          </el-scrollbar>
+        </div>
       </div>
     </div>
   </div>
@@ -160,6 +215,11 @@ onMounted( async () => {
 /* 定制化轮播图 去掉指示器 */
 :deep(.el-carousel__indicator) {
   display: none;
+}
+
+/* 隐藏 Mask */
+:deep(.el-carousel__mask) {
+  display: none;;
 }
 
 :deep(.el-carousel__item) {
