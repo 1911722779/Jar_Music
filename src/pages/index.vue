@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { RecommendedPlay } from '@/api/interface'
-import { getBanner, getRecommendedPlaylists } from '@/api/system'
+import { RecommendedPlay, SongDetail } from '@/api/interface'
+import { getBanner, getRecommendedPlaylists, getRecommendedSongs } from '@/api/system'
 import { UserStore } from '@/stores/modules/user'
 import { ElMessage } from 'element-plus'
 import defaultCoverImg from '@/assets/cover.png'
-import { replayceUrlParams,isMobile } from '@/utils'
+import { isMobile,formatTime } from '@/utils'
+import { trackModel } from '@/stores/interface'
 
 const router = useRouter()
 const audio = AudioStore()
@@ -60,10 +61,56 @@ const getRecommendData = async () => {
   }
 }
 
+// 获取歌曲列表
+const getSongList = async() => {
+  // 1. 发送网络请求到后台 获取相似歌曲列表
+  const result = await getRecommendedSongs()
+  if (result.code === 0&& Array.isArray(result.data)){
+    // 2. 解析数据
+    // console.log(result.data)
+    // 3. 填充数据
+    recommendedSongList.value = result.data as SongDetail[]
+    console.log(recommendedSongList.value);
+    
+  }
+}
+
+// 播放音乐
+const handlePlayMusic = async (music :SongDetail ) => {
+
+  // 播放歌曲 将播放的歌曲添加到 歌曲列表
+  const songs = recommendedSongList.value
+
+  const trackList:trackModel[] =  songs.map((song:SongDetail) => ({
+    id:song.songId.toString(),
+    title:song.songName,
+    artist:song.artistName,
+    album:song.album,
+    cover:song.coverUrl,
+    url:song.audioUrl,
+    duration:song.duration,
+    likeStatus:song.likeStatus
+  }))
+
+  // 添加到待播放列表
+  audio.setAudioStore('trackList',trackList)
+  // 设置当前播放的歌曲 替换成music
+  const index = songs.findIndex((song)=> song.songId === music.songId)
+  // 设置当前播放音乐索引
+  audio.setAudioStore('currentSongIndex',index)
+  // 音乐播放器加载播放列表
+  await loadTrack()
+  // 播放音乐
+  play()
+
+}
+
+
 // 声明周期函数 组件创建后
 onMounted( async () => {
   await getBannerData()
   await getRecommendData()
+  await getSongList()
 })
 
 </script>
@@ -175,27 +222,31 @@ onMounted( async () => {
             <!-- 网格布局 样式 手机端 1列 PC端 2列 间距16px 列间距 48px -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 gap-x-12">
               <!-- grid-cols-[auto_2fr_1fr] 默认散列 auto 第1列 自动宽度 2fr 占剩余空间的2份 1fr 占剩余空间的1份 -->
-              <button v-for="item in 20" :key="item" 
+              <button v-for="item in recommendedSongList" :key="item"
+                @click="handlePlayMusic(item)" 
                class="grid grid-cols-[auto_2fr_1fr] items-center w=-full rounded=2xl">
                 <!-- 专辑封面 -->
                 <el-image class="rounded-2xl w-16 h-16" 
-                :src="defaultCoverImg"
+                :src="item.coverUrl"
                 >
-
+                  <!-- 占位内容，加载比较慢的情况下 默认先贴一张静态图显示 -->
+                  <template #placeholder>
+                    <el-image :src="defaultCoverImg" />
+                  </template>
                 </el-image>
                 <!-- 歌曲信息 -->
                  <!-- text-left 文本左对齐 左外边距4px  -->
                 <div class="text-left ml-1">
                   <!-- 歌曲名称 -->
-                  <h3 class="font-medium">最炫民族风</h3>
+                  <h3 class="font-medium">{{ item.songName }}</h3>
                   <!-- 歌曲作者 text-muted-foreground 次要文字颜色 -->
-                  <p class="text-sm text-muted-foreground line-clamp-1">凤凰传奇</p>
+                  <p class="text-sm text-muted-foreground line-clamp-1">{{ item.artisName }}</p>
                 </div>
 
-                <!-- 歌曲时长 -->
+                <!-- 歌曲时长 后台给的单位是秒 -->
                  <!-- text-right 文本右对齐 右外边距20px text-muted-foreground 次要文字颜色 -->
                 <div class="text-right mr-5">
-                  <p class="text-sm text-muted-foreground line-clamp-1">3:50</p> 
+                  <p class="text-sm text-muted-foreground line-clamp-1">{{ formatTime(item.duration) }}</p> 
                 </div>
 
               </button>
