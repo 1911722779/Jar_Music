@@ -62,4 +62,10 @@ Vue3中所有的数组 都要用reactive() 函数包裹
 
 ## 6.25
 
+vue-router 组件 负责页面切换
+localhost ：8090/library ==> library/index.vue
+
+vue中所有的路由、地址与地址映射关系表，都在 `routers` 文件夹下
+
+
 

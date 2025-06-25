@@ -119,9 +119,10 @@ const handleLike = async () => {
 </script>
 
 <template>
-  <div :class="isMobile() ? 'ml-4':''" class="flex items-center flex-1">
+  <div class="flex items-center flex-1">
     <div class="flex items-center mr-2">
       <button
+        v-if="!isMobile()"
         @click="prevTrack"
         class="p-2 rounded-full hover:bg-hoverMenuBg transition"
       >
@@ -140,6 +141,7 @@ const handleLike = async () => {
         />
       </button>
       <button
+        v-if="!isMobile()"
         @click="nextTrack"
         class="p-2 rounded-full hover:bg-hoverMenuBg transition"
       >
