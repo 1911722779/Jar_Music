@@ -16,6 +16,7 @@ export const categories = ref<Category[]>([
             { id: '2', label: '女歌手', value: 1 },
             { id: '3', label: '组合/乐队', value: 2 },
         ],
+        
     },
     {
         name: '地区类型',
