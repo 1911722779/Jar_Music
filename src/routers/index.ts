@@ -30,6 +30,11 @@ const router = createRouter({
       // 曲库
       component: () => import('@/pages/library/index.vue'),
     },
+    {
+      path: '/artist',
+      // 歌手
+      component: () => import('@/pages/artist/index.vue'),
+    },
   ],
 })
 
