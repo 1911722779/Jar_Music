@@ -6,6 +6,8 @@ import defaultCoverImg from '@/assets/cover.png'
 import { Artist } from '@/api/interface'
 import { getAllArtists } from '@/api/system'
 import { onMounted, ref } from 'vue'
+import { isMobile } from '@/utils'
+import { get } from 'http'
 
 // 当前页
 const currentPage = ref(1)
@@ -13,6 +15,9 @@ const currentPage = ref(1)
 const pageSize = ref(20)
 // 总数
 const total = ref(0)
+
+// 歌手搜索变量
+const searchKeyword = ref('')
 
 // 歌手列表数组
 const artisList = ref([])
@@ -28,7 +33,7 @@ const queryParams = ref({
   area: '',
 })
 
-// 查询数据库中有哪些分类
+// 查询数据库中有哪些歌手
 const getArtistList = async () => {
   const result = await getAllArtists(queryParams.value)
   if (result.code === 0 && result.data) {
@@ -36,15 +41,95 @@ const getArtistList = async () => {
     // 歌手数组
     artisList.value = result.data.items as Array<Artist>
     // 歌手总数的赋值
-    total.value = result.data.total
+    pageConfig.total = result.data.total
   }
 }
 
-onMounted(async() => {
-  await getArtistList()
+// 定义一个统一配置 让分页组件版内搞定这个配置
+const pageConfig = reactive({
+  size: 'default',
+  disabled: false,
+  background: false,
+  layout: 'total, sizes, prev, pager, next, jumper',
+  total: total.value,
+  pageSizes: [20, 30, 40],
 })
 
+// 页码 与 当前页 变更事件
+/**
+ * currentPage: number, pageSize: number
+ * @param currentPage
+ * @param pageSize
+ */
+const handleChange = async (currentPage: number, pageSize: number) => {
+  // 更新页码与当前页数据
+  queryParams.value.pageNum = currentPage
+  queryParams.value.pageSize = pageSize
+  await getArtistList()
+}
 
+// 重置搜索事件
+const handleReset = async () => {
+  // 会有搜索条件 queryParams 需要重置参数
+  queryParams.value = {
+    pageNum: 1,
+    pageSize: pageSize.value,
+    // 歌手名字参数
+    artistName: '',
+    // 歌手性别
+    gender: '',
+    // 歌手所在国家
+    area: '',
+  }
+  // 重新查询歌手信息列表
+  await getArtistList()
+}
+
+// 搜索歌手名称事件
+const handleSearch = async () => {
+  // 会有搜索条件 queryParams 需要重置参数
+  queryParams.value = {
+    pageNum: 1,
+    pageSize: pageSize.value,
+    // 歌手名字参数
+    artistName: searchKeyword.value,
+    // 歌手性别
+    gender: '',
+    // 歌手所在国家
+    area: '',
+  }
+  // 重新查询歌手信息列表
+  await getArtistList()
+}
+// 搜索歌手类别事件
+const handleSelect = async (category: string | number) => {
+  // 会有搜索条件 queryParams 需要重置参数
+  queryParams.value = {
+    pageNum: 1,
+    pageSize: pageSize.value,
+    // 歌手名字参数
+    artistName: searchKeyword.value,
+    // 歌手性别
+    gender: '',
+    // 歌手所在国家
+    area: '',
+  }
+
+  // 如果是数值型 说明是性别搜索
+  if (typeof category === 'number') {
+    queryParams.value.gender = category?.toString() || ''
+  } else {
+    // 国家搜索
+    queryParams.value.area = category?.toString() || ''
+  }
+
+  // 重新查询歌手信息列表
+  await getArtistList()
+}
+
+onMounted(async () => {
+  await getArtistList()
+})
 </script>
 
 <template>
@@ -65,6 +150,7 @@ onMounted(async() => {
 
         <!-- 重置图标 -->
         <button
+          @click="handleReset"
           class="inline-flex items-center justify-between text-sm text-gray-500"
         >
           <icon-bx:reset class="mr-1 h-5 w-5" />
@@ -74,12 +160,21 @@ onMounted(async() => {
 
       <!-- 搜索栏 -->
       <div class="flex flex-row items-center justify-between mb-4">
-        <!-- 复合型输入框 左边有一个icon 右边是输入框 -->
-        <el-input size="large" placeholder="搜索歌手" :prefix-icon="Search" />
+        <!-- 复合型输入框 左边有一个icon 右边是输入框
+          @keyup.enter="handleSearch" 按下回车键时触发 
+        -->
+        <el-input
+          @keyup.enter="handleSearch"
+          v-model="searchKeyword"
+          size="large"
+          placeholder="搜索歌手"
+          :prefix-icon="Search"
+        />
       </div>
+
+      <!-- 菜单栏 -->
       <div class="flex flex-col h-full">
-        <!-- 菜单栏 -->
-        <el-menu class="menu" default-active="0--1">
+        <el-menu class="menu border-none" default-active="0--1">
           <!-- 一级菜单 歌手类型 -->
           <!-- 二级菜单
               一级菜单 1
@@ -96,16 +191,21 @@ onMounted(async() => {
                 <User v-if="index === 0" />
                 <MapLocation v-else />
               </el-icon>
-              <span>{{ subMenu.name }}</span>
+              <span class="font-semibold">{{ subMenu.name }}</span>
             </template>
-            <!-- 循环生成一级菜单 -->
+            <!-- 循环生成二级菜单 -->
             <el-menu-item
+              @click="handleSelect(category.value)"
               v-for="category in subMenu.subCategories"
               :key="category.id"
               :index="index + '-' + category.id"
             >
               <!-- 二级菜单名称 -->
-              <template #title>{{ category.label }}</template>
+              <template #title>
+                <span class="font-semibold">
+                  {{ category.label }}
+                </span>
+              </template>
             </el-menu-item>
           </el-sub-menu>
         </el-menu>
@@ -114,9 +214,11 @@ onMounted(async() => {
 
     <!-- 右边一列是 歌手信息栏 -->
 
-    <main class="flex-1 w-[85%] mx-auto p-5 overflow-auto">
+    <main
+      class="flex flex-col justify-between flex-1 w-[85%] mx-auto p-5 overflow-auto"
+    >
       <!-- 网格布局 歌手信息 -->
-      <div class="grid grid-cols-5 gap-x-16 gap-y-8 w-full h-full">
+      <div class="grid grid-cols-5 gap-x-16 gap-y-8 w-full">
         <!-- 每个歌手的信息 -->
         <div
           class="group relative rounded-full text-card-foreground shadow-md hover:shadow-xl"
@@ -162,7 +264,20 @@ onMounted(async() => {
           </div>
         </div>
       </div>
+
       <!-- 分页组件 -->
+      <nav
+        v-if="!isMobile()"
+        class="flex w-full justify-center mt-3 mx-auto mb-3"
+      >
+        <!-- current-page 当前页 page-size 每页多少条 total 总条数 sizi-change 每页显示多少条事件 -->
+        <el-pagination
+          v-bind="pageConfig"
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          @change="handleChange"
+        />
+      </nav>
     </main>
   </div>
 </template>
