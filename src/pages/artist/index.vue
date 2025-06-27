@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // ElementUI icon库
 import { MapLocation, Search, User } from '@element-plus/icons-vue'
-import { categories } from '@/utils/enum'
+import { categories, categoryTags } from '@/utils/enum'
 import defaultCoverImg from '@/assets/cover.png'
 import { Artist } from '@/api/interface'
 import { getAllArtists } from '@/api/system'
 import { onMounted, ref } from 'vue'
 import { isMobile } from '@/utils'
 import { get } from 'http'
+import { tagEmits } from 'element-plus'
 
 // 当前页
 const currentPage = ref(1)
@@ -21,6 +22,10 @@ const searchKeyword = ref('')
 
 // 歌手列表数组
 const artisList = ref([])
+
+// 存储用户已选条件
+const tags1 = ref([])
+const tags2 = ref([])
 
 const queryParams = ref({
   pageNum: currentPage.value,
@@ -81,6 +86,9 @@ const handleReset = async () => {
     // 歌手所在国家
     area: '',
   }
+  // 重置tag标签
+  tags1.value = []
+  tags2.value = []
   // 重新查询歌手信息列表
   await getArtistList()
 }
@@ -103,6 +111,10 @@ const handleSearch = async () => {
 }
 // 搜索歌手类别事件
 const handleSelect = async (category: string | number) => {
+  // 已经拿到了用户选择的搜索条件 去categoryTags中找到对应的label
+  // 如果查到了相同的值 需要添加到tag标签显示查询条件
+  const tag = categoryTags.value.find((ca) => ca.value === category)
+
   // 会有搜索条件 queryParams 需要重置参数
   queryParams.value = {
     pageNum: 1,
@@ -110,17 +122,29 @@ const handleSelect = async (category: string | number) => {
     // 歌手名字参数
     artistName: searchKeyword.value,
     // 歌手性别
-    gender: '',
+    gender: queryParams.value.gender,
     // 歌手所在国家
-    area: '',
+    area: queryParams.value.area,
   }
 
   // 如果是数值型 说明是性别搜索
-  if (typeof category === 'number') {
+  if (typeof category === "number") {
     queryParams.value.gender = category?.toString() || ''
+    // 添加之前清空
+    tags1.value = []
+    // 添加到tags，显示查询条件
+    if (!tags1.value.includes(tag)) {
+      tags1.value.push(tag)
+    }
   } else {
     // 国家搜索
     queryParams.value.area = category?.toString() || ''
+    // 添加之前清空
+    tags2.value = []
+    // 添加到tags，显示查询条件
+    if (!tags2.value.includes(tag)) {
+      tags2.value.push(tag)
+    }
   }
 
   // 重新查询歌手信息列表
@@ -173,7 +197,28 @@ onMounted(async () => {
       </div>
 
       <!-- 菜单栏 -->
-      <div class="flex flex-col h-full">
+      <div class="flex flex-col">
+        <!-- 标签栏 -->
+        <el-row class="w-48 gap-x-1 gap-y-1 my-2">
+          <el-tag
+            class="w-18"
+            v-for="tag in tags1"
+            :key="tag.uid"
+            type="primary"
+          >
+            {{ tag.label }}
+          </el-tag>
+
+                    <el-tag
+            class="w-18"
+            v-for="tag in tags2"
+            :key="tag.uid"
+            type="success"
+          >
+            {{ tag.label }}
+          </el-tag>
+        </el-row>
+
         <el-menu class="menu border-none" default-active="0--1">
           <!-- 一级菜单 歌手类型 -->
           <!-- 二级菜单
