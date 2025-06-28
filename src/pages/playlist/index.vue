@@ -10,6 +10,7 @@ import {
 import { isMobile } from '@/utils'
 import { RecommendedPlay } from '@/api/interface'
 import { ElMessage } from 'element-plus'
+import router from '@/routers'
 
 // 音乐风格数据
 const styleTags = [
@@ -95,7 +96,6 @@ const pageConfig = reactive({
 //
 const playListType = ref(['精选歌单', '我的收藏'])
 // 推荐歌单
-const recommendedPlaylist = ref([])
 const playlist = ref([])
 const styleTag = ref('全部')
 
@@ -198,9 +198,9 @@ onMounted(async () => {
           <div class="grid grid-cols-3 md:grid-cols-5 gap-4 mt-3">
             <div
               class="rounded-2xl transition duration-300 bg-card cursor-pointer hover:shadow-lg hover:bg-background"
-              @click=""
               v-for="item in playlist"
               :key="item.playlistId"
+              @click="router.push('/playlist/'+item.playlistId)"
             >
               <!-- 卡片容器 -->
               <div class="flex flex-col p-0">
