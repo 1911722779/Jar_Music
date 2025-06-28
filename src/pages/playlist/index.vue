@@ -198,6 +198,7 @@ onMounted(async () => {
           <div class="grid grid-cols-3 md:grid-cols-5 gap-4 mt-3">
             <div
               class="rounded-2xl transition duration-300 bg-card cursor-pointer hover:shadow-lg hover:bg-background"
+              @click=""
               v-for="item in playlist"
               :key="item.playlistId"
             >
