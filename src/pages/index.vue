@@ -179,6 +179,7 @@ onMounted(async () => {
                   height="200"
                   loading="lazy"
                   class="w-full h-full object-cover rounded-t-2xl overflow-hidden"
+                  @click="router.push('/playlist/' + item.playlistId)"
                 >
                   <!-- 占位内容，加载比较慢的情况下 默认先贴一张静态图显示 -->
                   <template #placeholder>
