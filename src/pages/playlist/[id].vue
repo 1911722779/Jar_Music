@@ -1,15 +1,81 @@
 <script setup lang="ts">
-import { PlaylistComment, PlaylistDetail, SongDetail } from "@/api/interface";
-import { addPlaylistComment, cancelLikeComment, deleteComment, getPlaylistDetail, likeComment, updatePlaylist, updatePlaylistAvatar } from "@/api/system";
+import { PlaylistComment, PlaylistDetail, Song, SongDetail } from "@/api/interface";
+import { addPlaylistComment, addSong2Playlist, cancelLikeComment, deleteComment, getAllSongs, getPlaylistDetail, likeComment, updatePlaylist, updatePlaylistAvatar } from "@/api/system";
 import defaultCoverImg from "@/assets/song.jpg";
 import defaultAvatar from "@/assets/user.jpg";
 import { useFavoriteStore } from "@/stores/modules/favorite";
 import { isMobile } from "@/utils";
-import { Delete, Edit, Lock, More, Plus, VideoPlay } from "@element-plus/icons-vue";
-import { ElMessage, ElMessageBox, UploadProps } from "element-plus";
+import { Delete, Edit, Lock, More, Plus, Search, VideoPlay } from "@element-plus/icons-vue";
+import { ElMessage, ElMessageBox, ElNotification, UploadProps } from "element-plus";
 import "emoji-picker-element";
 
+// ================================ 歌单添加歌曲 ================================
 
+//当前页 默认第一页
+const currentPage = ref(1)
+// 每页显示多少条 默认15条
+const pageSize = ref(15)
+// 查询参数表单
+const queryParams = reactive({
+  //歌曲名称
+  songName: null,
+  //歌手名称
+  artistName: null,
+  //专辑名称
+  album: null
+})
+
+//定义一个统一配置 让 分页组件绑定这个配置 reactive针对复杂对象响应式
+const pageConfig = reactive({
+  size: 'default',
+  disabled: false,
+  background: false,
+  layout: 'total, sizes, prev, pager, next, jumper',
+  total: 0,
+  pageSizes: [15, 30, 45],
+})
+
+// 歌曲列表数据
+const searchSongs = ref([])
+
+const getAllSongData = async () => {
+  if (!queryParams.songName && !queryParams.album) {
+    ElNotification.error('请输入歌曲名称或专辑名')
+    return
+  }
+  const result = await getAllSongs({
+    // 当前页
+    pageNum: currentPage.value,
+    // 每页多少条
+    pageSize: pageSize.value,
+    // 歌曲名称
+    songName: queryParams.songName || null,
+    // 歌手名称
+    artistName: queryParams.artistName || null,
+    // 专辑名称
+    album: queryParams.songName || null
+  })
+
+  if (result.code === 0 && result.data) {
+    // 填充搜索候选的数据
+    searchSongs.value = result.data.items
+    // 告知分页组件 总数 让分页组件计算页码和页数
+    pageConfig.total = result.data.total || 0
+  }
+}
+
+// 添加歌曲到歌单
+const handleAddSong2Playlist = async (song: Song) => {
+  // 发送请求添加歌曲到歌单
+  const result = await addSong2Playlist(song.songId, playlistDetail.value.playlistId)
+  // 判断是否成功
+  if (result.code === 0) {
+    ElMessage.success('添加成功')
+    getDetail(Number(playlistDetail.value.playlistId))
+  } else {
+    ElMessage.error(result.message)
+  }
+}
 
 //导入用户缓存
 const userStore = UserStore()
@@ -444,7 +510,7 @@ const showLoginDialog = () => {
 
 <template>
 
-  <div class="flex flex-col   gap-y-4 h-full  px-4 mx-1  md:mx-4 mt-4 p-4 ">
+  <div class="flex flex-col gap-y-4 h-screen  px-4 mx-1  md:mx-4 mt-4 p-4 ">
 
     <!-- 歌曲信息栏  -->
     <div class=" flex flex-col  md:flex-row w-full">
@@ -531,7 +597,7 @@ const showLoginDialog = () => {
     <!-- 页签 歌曲 和 评论 -->
 
     <!-- 页签 或者 导航栏  flex-1 让元素占整个父容器 全部剩余空间 -->
-    <div class="flex flex-1 ">
+    <div :class="[songs?.length < 10 ? 'flex-1' : '', 'flex']">
       <el-tabs v-model="activeName" :type="isMobile() ? '' : 'border-card'" class="overflow-auto w-full "
         @tab-click="handleSwitchTab">
         <!-- 歌曲列表  -->
@@ -543,18 +609,7 @@ const showLoginDialog = () => {
         </el-tab-pane>
         <!-- 歌单评论 -->
         <el-tab-pane name="歌单评论" label="歌单评论">
-          <!-- 评论字段 comments 在查询歌单信息时候 携带过来了 数组
-                            {
-                            "commentId": 103,
-                            "username": "user_119",
-                            "userAvatar": null,
-                            "content": "这是一个随机歌单评论 359",
-                            "createTime": "2025-01-26",
-                            "likeCount": 45,
-                            "liked": null
-                            } 
-                    
-                    -->
+          <!-- 评论字段 comments 在查询歌单信息时候 携带过来了 数组 -->
           <!-- 评论功能 -->
           <!-- 评论列表 评论 最新 (创建时间倒排)与 最热(点赞数倒排)两个排序规则 -->
           <div class="flex flex-col mt-4">
@@ -613,10 +668,6 @@ const showLoginDialog = () => {
                 <span>后发布评论 (・ω・)</span>
               </div>
             </div>
-
-
-
-
             <div v-for="comment in playlistDetail?.comments" :key="comment.commentId">
               <!-- 列表渲染 -->
               <div class="flex  gap-3 ">
@@ -625,9 +676,7 @@ const showLoginDialog = () => {
                 <div>
                   <el-image class=" h-10 w-10 rounded-full object-cover"
                     :src="comment.userAvatar || defaultAvatar"></el-image>
-
                 </div>
-
                 <!-- 评论信息部分 -->
                 <div class="flex flex-1 flex-col gap-y-2 ">
                   <!-- 评论人 -->
@@ -652,29 +701,70 @@ const showLoginDialog = () => {
                       v-if="comment.username === currentUsername" @click="handleDeleteComment(comment)">
                       <!-- 删除图标 -->
                       <icon-material-symbols:delete-outline />
-
-
                     </button>
                   </div>
-
                 </div>
-
-
-
-
               </div>
-
-              <!-- 分割线 -->
-              <el-divider />
             </div>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </div>
+    <!-- 歌曲搜索栏 列布局 -->
+    <div v-if="songs?.length < 10 && playlistDetail.createBy === userStore.userInfo.userId"
+      class="flex flex-col gap-4 h-auto pb-16">
+      <!-- 分割线 -->
+      <!-- <el-divider /> -->
 
+      <!-- 标题栏 -->
+      <h2 class="text-2xl font-semibold">为你的歌单添加一些歌曲吧</h2>
+      <!-- 歌曲搜索栏 -->
+      <div class="flex flex-row w-full ">
+        <el-input @change="getAllSongData" v-model="queryParams.songName" size="large" :prefix-icon="Search"
+          class="w-72" placeholder="请输入歌曲名称"></el-input>
+        <el-input @change="getAllSongData" v-model="queryParams.album" size="large" :prefix-icon="Search"
+          class="w-72 ml-4" placeholder="请输入专辑名称"></el-input>
 
+      </div>
+
+      <!-- 歌曲候选列表 -->
+      <div class="flex flex-col w-full h-full">
+        <!-- 歌曲候选 -->
+        <div class="flex flex-row justify-between items-center gap-2" v-for="(item, index) in searchSongs" :key="index">
+
+          <div class="flex items-center justify-center">
+            <!-- 专辑封面 -->
+            <el-image class="rounded-2xl w-16 h-16" :src="item.coverUrl">
+              <!-- 占位内容，加载比较慢的情况下 默认先贴一张静态图显示 -->
+              <template #placeholder>
+                <el-image :src="defaultCoverImg" />
+              </template>
+            </el-image>
+
+            <!-- 歌曲信息 -->
+            <!-- text-left 文本左对齐 左外边距4px  -->
+            <div class="text-left ml-4">
+              <!-- 歌曲名称 -->
+              <h3 class="font-medium">{{ item.songName }}</h3>
+              <!-- 歌曲作者 text-muted-foreground 次要文字颜色 -->
+              <p class="text-sm text-muted-foreground line-clamp-1">
+                {{ item.artisName }}
+              </p>
+            </div>
 
           </div>
 
-        </el-tab-pane>
+          <!-- 添加歌单 按钮 -->
+          <div class="text-right mr-5">
+            <el-button @click="handleAddSong2Playlist(item)" round plain>添加</el-button>
+          </div>
 
-      </el-tabs>
+        </div>
+
+        <!-- 专辑候选 这里可以复用 歌单详细页面 做专辑详细 -->
+
+      </div>
+
     </div>
 
     <!-- 编辑歌单详情对话框 -->
@@ -715,11 +805,11 @@ const showLoginDialog = () => {
       </template>
     </el-dialog>
 
+
+
   </div>
 
 </template>
-
-
 
 <style lang="css">
 .avatar-uploader .el-upload {
