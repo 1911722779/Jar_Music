@@ -60,12 +60,12 @@ const togglePlayMode = () => {
       <div :class="` ${isPlaying ? 'is-playing' : ''}`">
         <div class="album">
           <div  class="album-art rounded-md" :style="{
-            backgroundImage: `url(${songDetail?.coverUrl || currentTrack.cover})`,
+            backgroundImage: `url(${encodeURI(songDetail?.coverUrl || currentTrack.cover)})`,
             display: isMobile() ? 'none' : 'block'
           }"></div>
           <div class="vinyl" :style="{
             animationPlayState: isPlaying ? 'running' : 'paused',
-            backgroundImage: `url(${vinylImg}), url(${songDetail?.coverUrl || currentTrack.cover})`
+            backgroundImage: `url(${encodeURI(vinylImg)}), url(${encodeURI(songDetail?.coverUrl || currentTrack.cover)})`
           }"></div>
         </div>
       </div>

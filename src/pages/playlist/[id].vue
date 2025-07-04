@@ -53,7 +53,7 @@ const getAllSongData = async () => {
     // 歌手名称
     artistName: queryParams.artistName || null,
     // 专辑名称
-    album: queryParams.songName || null
+    album: queryParams.album || null
   })
 
   if (result.code === 0 && result.data) {
@@ -711,8 +711,7 @@ const showLoginDialog = () => {
       </el-tabs>
     </div>
     <!-- 歌曲搜索栏 列布局 -->
-    <div v-if="songs?.length < 10 && playlistDetail.createBy === userStore.userInfo.userId"
-      class="flex flex-col gap-4 h-auto pb-16">
+<div v-if="songs?.length < 10 && playlistDetail?.createBy === userStore.userInfo.userId" class=" flex flex-col gap-4 pb-16">
       <!-- 分割线 -->
       <!-- <el-divider /> -->
 

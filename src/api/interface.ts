@@ -50,7 +50,9 @@ export interface PlaylistDetail {
   songs: PlaylistSong[]
   likeStatus: number
   comments: PlaylistComment[]
-  isCollected: boolean
+  isCollected: boolean,
+  createBy: string,
+  createTime: string
 }
 
 export interface Comment {

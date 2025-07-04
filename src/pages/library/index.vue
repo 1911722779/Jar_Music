@@ -88,8 +88,6 @@ const getAllSongData = async () => {
     pageConfig.total = result.data.total || 0
 
   }
-
-
 }
 
 // 提交查询表单
@@ -102,6 +100,9 @@ const submitForm = async (formEl: FormInstance | undefined) => {
 const resetForm = async (formEl: FormInstance | undefined) => {
   if (!formEl) return
   formEl.resetFields()
+  currentPage.value = 1
+  // 可以选择重置pagesize，但是不推荐
+  // pageSize.value = 15
   await getAllSongData()
 }
 

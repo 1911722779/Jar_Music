@@ -6,6 +6,7 @@ import default_album from '@/assets/default_album.jpg'
 import { cancelCollectSong, collectSong } from '@/api/system'
 import { ElMessage } from 'element-plus'
 import { UserStore } from '@/stores/modules/user'
+import defaultCoverImg from '@/assets/cover.png'
 
 const audio = AudioStore()
 const userStore = UserStore()
@@ -187,9 +188,9 @@ const isCurrentPlaying = (songId: number) => {
           @click="handlePlay(row)"
         >
           <!-- 标题和封面 -->
-          <div class="w-10 h-10 relative" v-if="row.coverUrl">
+          <div class="w-10 h-10 relative">
             <el-image
-              :src="row.coverUrl"
+              :src="row.coverUrl || defaultCoverImg"
               fit="cover"
               lazy
               :alt="row.songName"
@@ -245,57 +246,6 @@ const isCurrentPlaying = (songId: number) => {
     </el-table-column>
   </el-table>
 
-  <!-- 移动端 -->
-  <div v-if="false" class="space-y-3 w-full">
-    <el-card
-      v-for="row in data"
-      :key="row.songId"
-      body-class="p-3"
-      class="rounded-xl shadow-sm"
-    >
-      <!-- 歌曲标题 -->
-      <div class="text-base font-semibold mb-1">{{ row.songName }}</div>
-
-      <!-- 歌手 & 专辑 -->
-      <div class="text-sm text-gray-500 mb-2">
-        {{ row.artistName }} - {{ row.album }}
-      </div>
-
-      <!-- 操作按钮 -->
-      <div class="flex justify-end items-center gap-2 mt-2">
-        <!-- 播放按钮 -->
-        <el-button size="large" text type="primary" @click="handlePlay(row)">
-          <icon-tabler:player-play-filled class="mr-1" />
-          播放
-        </el-button>
-
-        <!-- 更多操作 -->
-        <el-dropdown trigger="click">
-          <el-button size="small" text>
-            <icon-material-symbols:more-vert />
-          </el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="handleLike(row, $event)">
-                <template v-if="!userStore.isLoggedIn || row.likeStatus === 0">
-                  <icon-mdi:cards-heart-outline class="mr-1" />
-                  喜欢
-                </template>
-                <template v-else>
-                  <icon-mdi:cards-heart class="text-red-500 mr-1" />
-                  已喜欢
-                </template>
-              </el-dropdown-item>
-              <el-dropdown-item @click="downLoadMusic(row, $event)">
-                <icon-material-symbols:download class="mr-1" />
-                下载
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </el-card>
-  </div>
 </template>
 
 <style scoped>
