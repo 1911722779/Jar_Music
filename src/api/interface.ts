@@ -30,6 +30,8 @@ export interface Song {
   coverUrl: string
   audioUrl: string
   likeStatus: number
+  // 新增歌词地址属性
+  lyricUrl: string
   releaseTime: string
 }
 

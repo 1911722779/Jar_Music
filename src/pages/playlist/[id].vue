@@ -4,7 +4,7 @@ import { addPlaylistComment, addSong2Playlist, cancelLikeComment, deleteComment,
 import defaultCoverImg from "@/assets/song.jpg";
 import defaultAvatar from "@/assets/user.jpg";
 import { useFavoriteStore } from "@/stores/modules/favorite";
-import { isMobile } from "@/utils";
+import { convertToTrackModel, isMobile } from "@/utils";
 import { Delete, Edit, Lock, More, Plus, Search, VideoPlay } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox, ElNotification, UploadProps } from "element-plus";
 import "emoji-picker-element";
@@ -353,19 +353,8 @@ const handlePlayAll = async () => {
   if (songs?.length === 0 || !songs) return
 
   //2. 解析歌曲列表为 播放列表 songs ==> trackList trackModel[]
-  const trackList = songs.map(
-    ({ songId, songName, artistName, album, coverUrl, audioUrl, duration, likeStatus }) => ({
-      id: songId.toString(),
-      title: songName,
-      artist: artistName,
-      album,
-      cover: coverUrl,
-      url: audioUrl,
-      duration,
-      likeStatus
-    })
-  )
-
+  const trackList = songs.map((song) => convertToTrackModel(song))
+    .filter((track) => track !== null)
   //3. 将歌曲列表 放入播放列表 头部 并且从第一首歌曲播放
   audioStore.setAudioStore('trackList', trackList)
   audioStore.setAudioStore('currentSongIndex', 0)
@@ -711,7 +700,8 @@ const showLoginDialog = () => {
       </el-tabs>
     </div>
     <!-- 歌曲搜索栏 列布局 -->
-<div v-if="songs?.length < 10 && playlistDetail?.createBy === userStore.userInfo.userId" class=" flex flex-col gap-4 pb-16">
+    <div v-if="songs?.length < 10 && playlistDetail?.createBy === userStore.userInfo.userId"
+      class=" flex flex-col gap-4 pb-16">
       <!-- 分割线 -->
       <!-- <el-divider /> -->
 
