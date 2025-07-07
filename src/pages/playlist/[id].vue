@@ -81,19 +81,13 @@ const handleAddSong2Playlist = async (song: Song) => {
 const userStore = UserStore()
 // 获取用户名
 const currentUsername = computed(() => userStore.userInfo.username || '')
-
-
 //导入收藏Store
 const favoriteStore = useFavoriteStore()
-
 // 导入播放器Store
 const audioStore = AudioStore()
 
-
-
 //导入播放器 加载播放列表 播放
 const { loadTrack, play } = useAudioPlayer()
-
 // 导入路由对象
 const route = useRoute()
 
@@ -185,9 +179,6 @@ const handleDeleteComment = async (comment: PlaylistComment) => {
     .catch(() => {
       // 取消后执行的逻辑
     })
-
-
-
 }
 
 //评论选择表情事件
@@ -271,8 +262,6 @@ const handlLike = async (comment: PlaylistComment) => {
 
 }
 
-
-
 // 获取歌单信息
 const getDetail = async (id: number) => {
   const result = await getPlaylistDetail(id)
@@ -312,25 +301,14 @@ watch(
     // 是否只观察一次 ,页面加载一次  用户首次登录 
     // once:true
   }
-
-
-
 )
-
-
-
 // 切换页签事件 name 页签名
 const handleSwitchTab = async (name: any) => {
   //当前页签名称
   const currentTab = name.props.label
   if (currentTab === '歌曲列表') {
-
   } else {
-
   }
-
-
-
 }
 // 切换收藏状态
 const toggleLike = async () => {
@@ -485,15 +463,11 @@ const handleSort = (type: string) => {
   }
 
 }
-
-
 //调用登录组件
 const showLoginDialog = () => {
   //事件总线 调用 登录事件
   emitter.emit('show-login-dialog', { show: true })
 }
-
-
 </script>
 
 

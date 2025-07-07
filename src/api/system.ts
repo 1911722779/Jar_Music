@@ -68,7 +68,7 @@ export const updateUserAvatar = (formData: FormData) => {
     transformRequest: [(data) => data], // 防止 axios 处理 FormData
   })
 }
-/** 更新用户头像 */
+/** 更新歌单头像 */
 export const updatePlaylistAvatar = (id: number, formData: FormData) => {
   return http<Result>('post', '/playlist/uploadCover/' + id, {
     headers: {

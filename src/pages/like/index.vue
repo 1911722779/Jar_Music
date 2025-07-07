@@ -102,7 +102,7 @@ const getMySongs = async () => {
     //赋值总数
     pageConfig.total = result.data.total
 
-    if (songsDetail.value.songs.length > 1) {
+    if (songsDetail.value.songs.length > 0) {
       // 使用第一个歌曲做封面
       songsDetail.value.avatar = songsDetail.value.songs[0].coverUrl
 
