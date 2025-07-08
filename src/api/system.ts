@@ -21,6 +21,11 @@ export type ResultTable = {
   }
 }
 
+/** 删除歌单 */
+export const deletePlaylist = (playlistId: number) => {
+ return http<Result>('delete', '/playlist/deletePlaylist/' + playlistId)
+ }
+
 /** 用户登录 */
 export const login = (data: object) => {
   return http<Result>('post', '/user/login', { data })

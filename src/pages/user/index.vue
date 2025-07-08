@@ -199,10 +199,10 @@ let timer: NodeJS.Timeout | null = null
 
 const resetForm = reactive({
   oldPassword: '',
-  newPassword: '',
-  confirmPassword: '',
   email: '',
-  emailCode: ''
+  verificationCode: '', 
+  newPassword: '',
+  repeatPassword: '' 
 })
 
 // 表单验证规则
@@ -211,7 +211,7 @@ const resetRules = reactive<FormRules>({
     { required: true, message: '请输入邮箱', trigger: 'blur' },
     { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' },
   ],
-  emailCode: [
+  verificationCode: [ // 对应修改规则名称
     { required: true, message: '请输入验证码', trigger: 'blur' },
     {
       pattern: /^[0-9a-zA-Z]{6}$/,
@@ -227,7 +227,7 @@ const resetRules = reactive<FormRules>({
       trigger: 'blur',
     },
   ],
-  confirmPassword: [
+  repeatPassword: [ // 对应修改规则名称
     { required: true, message: '请确认密码', trigger: 'blur' },
     {
       validator: (rule: any, value: string, callback: Function) => {
@@ -517,7 +517,7 @@ onMounted(async () => {
                 class="space-y-5">
                 <div class="form-group">
                   <label class="block text-sm font-medium mb-2 text-gray-700">当前密码</label>
-                  <el-input v-model="resetForm.oldPassword" type="password" placeholder="请输入当前密码" required />
+                  <el-input  v-model="resetForm.oldPassword"  type="password" placeholder="请输入当前密码" required />
                 </div>
 
                 <div class="form-group">
@@ -528,9 +528,9 @@ onMounted(async () => {
 
                 <div class="form-group">
                   <label class="block text-sm font-medium mb-2 text-gray-700">确认密码</label>
-                  <el-input v-model="resetForm.confirmPassword" type="password" placeholder="请再次输入新密码" required />
+                  <el-input v-model="resetForm.repeatPassword" type="password" placeholder="请再次输入新密码" required />
                   <el-alert
-                    v-if="resetForm.newPassword && resetForm.confirmPassword && resetForm.newPassword !== resetForm.confirmPassword"
+                    v-if="resetForm.newPassword && resetForm.repeatPassword && resetForm.newPassword !== resetForm.repeatPassword"
                     title="两次输入的密码不一致" type="error" :closable="false" class="mt-2 text-xs">
                   </el-alert>
                 </div>
@@ -542,7 +542,7 @@ onMounted(async () => {
                       <el-input v-model="resetForm.email" placeholder="请输入您的邮箱" required />
                     </div>
                     <div class="flex gap-2 w-1/2">
-                      <el-input v-model="resetForm.emailCode" placeholder="请输入验证码" required />
+                      <el-input v-model="resetForm.verificationCode" placeholder="请输入验证码" required />
                       <el-button :disabled="!!countdown || loading" @click="sendVerificationCode">
                         {{ countdown ? `${countdown}s后重试` : '获取验证码' }}
                       </el-button>
@@ -553,7 +553,7 @@ onMounted(async () => {
 
                 <div class="flex justify-end pt-4 border-t border-gray-100">
                   <el-button type="primary" @click="handleResetPassword"
-                    :disabled="resetForm.newPassword !== resetForm.confirmPassword || !resetForm.newPassword">
+                    :disabled="resetForm.newPassword !== resetForm.repeatPassword || !resetForm.newPassword">
                     重置密码
                   </el-button>
                 </div>

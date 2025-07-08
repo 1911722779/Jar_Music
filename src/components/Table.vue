@@ -135,10 +135,6 @@ const isCurrentPlaying = (songId: number) => {
 const userPlaylists = ref<any[]>([])
 // 搜索歌单关键词
 const playlistSearchKeyword = ref('')
-// 是否显示添加到歌单的下拉菜单
-const showAddToPlaylist = ref(false)
-// 当前操作的歌曲
-const currentSong = ref<Song | null>(null)
 
 // 获取用户歌单列表
 const getUserPlaylistList = async () => {
@@ -146,7 +142,6 @@ const getUserPlaylistList = async () => {
     ElMessage.warning('请先登录')
     return
   }
-
   try {
     const res = await getFavoritePlaylists({
       pageNum: 1,
@@ -277,14 +272,14 @@ const addToPlaylist = async (songId:number,playlistId: number) => {
 
           <!-- 更多操作 -->
           <div class="flex items-center ml-1">
-            <el-dropdown trigger="click" placement="bottom">
+            <el-dropdown :hide-on-click="false" trigger="click" placement="bottom-start">
               <el-button text circle @click.stop="getUserPlaylistList">
-                <icon-material-symbols:more-horiz class="text-lg" />
+                <icon-material-symbols:more-horiz class="text-xl" />
               </el-button>
               <template #dropdown>
-                <el-dropdown-item>
-                  <el-popover :popper-class="[' mr-1.5 mt-[-4px]']" :show-arrow="false" width="250"
-                    class="flex flex-col " title="请选择添加歌单" placement="left-start">
+                <el-dropdown-item class="w-48 h-14">
+                  <el-popover :popper-class="['custom-popover']" :show-arrow="false" width="250" :popper-append-to-body="false" 
+                    class="flex flex-col text-lg" title="请选择添加歌单" placement="left-start">
 
                     <template #reference>
                       <div class="flex flex-row items-center">
@@ -295,8 +290,11 @@ const addToPlaylist = async (songId:number,playlistId: number) => {
 
                     <div class="flex flex-col overflow-x-auto">
 
-                      <el-input v-model="playlistSearchKeyword" placeholder="搜索歌单" size="small" class="w-48"
-                        @click.stop>
+                      <el-input  v-model="playlistSearchKeyword" placeholder="搜索歌单" size="small" class="text-sm w-48 h-8"
+                        @input.stop
+                        @compositionstart.stop
+                        @compositionend.stop
+                        @click.stop.prevent>
                         <template #prefix>
                           <icon-material-symbols:search class="text-sm" />
                         </template>
@@ -344,5 +342,9 @@ const addToPlaylist = async (songId:number,playlistId: number) => {
 
 :deep(.el-table__cell) {
   padding: 0 !important;
+}
+.custom-popover {
+  position: absolute !important;
+  transform: translate3d(0, 0, 0) !important;
 }
 </style>

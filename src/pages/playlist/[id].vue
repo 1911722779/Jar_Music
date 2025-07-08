@@ -8,6 +8,8 @@ import { convertToTrackModel, isMobile } from "@/utils";
 import { Delete, Edit, Lock, More, Plus, Search, VideoPlay } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox, ElNotification, UploadProps } from "element-plus";
 import "emoji-picker-element";
+import { deletePlaylist } from "@/api/system";
+import router from "@/routers";
 
 // ================================ 歌单添加歌曲 ================================
 
@@ -261,6 +263,8 @@ const handlLike = async (comment: PlaylistComment) => {
   }
 
 }
+// 歌单隐私状态
+const isPrivate = ref(false)
 
 // 获取歌单信息
 const getDetail = async (id: number) => {
@@ -270,6 +274,7 @@ const getDetail = async (id: number) => {
     console.log(result.data)
     playlistDetail.value = result.data as PlaylistDetail
     songs.value = playlistDetail.value.songs
+    isPrivate.value = playlistDetail.value.privacy === 1
   } else {
     ElMessage.error("获取歌单详情失败")
   }
@@ -420,6 +425,54 @@ const handleAvatarUpload = async (options: any) => {
 
 }
 
+// 删除歌单
+const handleDeletePlaylist = async () => {
+  if (!playlistDetail.value) return;
+
+  ElMessageBox.confirm(
+    '确定要删除这个歌单吗？此操作不可撤销！',
+    '警告',
+    {
+      confirmButtonText: '确认删除',
+      cancelButtonText: '取消',
+      type: 'error',
+    }
+  )
+    .then(async () => {
+      const result = await deletePlaylist(playlistDetail.value.playlistId);
+      if (result.code === 0) {
+        ElMessage.success('歌单删除成功');
+        // 删除成功后跳转到歌单列表页面
+        router.push('/playlist');
+      } else {
+        ElMessage.error(result.message || '删除失败');
+      }
+    })
+
+    .catch(() => {
+      // 用户取消删除
+      ElMessage.info('已取消删除');
+    });
+}
+
+
+// 设为私人
+// 切换方法
+const togglePrivacy = async () => {
+  if (!playlistDetail.value) return;
+  const updateData = {
+    playlistId: playlistDetail.value.playlistId,
+    isPrivate: isPrivate.value ? 0 : 1
+  };
+  const result = await updatePlaylist(updateData);
+  if (result.code === 0) {
+    isPrivate.value = !isPrivate.value;
+    ElMessage.success(isPrivate.value ? '设为私人' : '设为公开');
+  } else {
+    ElMessage.error(result.message || '切换失败');
+  }
+};
+
 // 组件创建生命周期函数 初始化数据 获取数据等等
 onMounted(async () => {
 
@@ -541,8 +594,12 @@ const showLoginDialog = () => {
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item :icon="Edit" @click="openEditDialog">编辑详情</el-dropdown-item>
-                <el-dropdown-item :icon="Delete">删除歌单</el-dropdown-item>
-                <el-dropdown-item :icon="Lock">设为私人</el-dropdown-item>
+                <el-dropdown-item :icon="Delete" @click="handleDeletePlaylist">删除歌单</el-dropdown-item>
+                <el-dropdown-item 
+                  @click="togglePrivacy"
+                  >
+                  {{ isPrivate ? '设为公开' : '设为私人' }} <!-- 动态切换按钮文字 -->
+                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
